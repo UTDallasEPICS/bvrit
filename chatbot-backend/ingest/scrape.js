@@ -10,7 +10,7 @@ import { JSDOM } from "jsdom";
 import { Readability } from "@mozilla/readability";
 import { format } from "prettier";
 
-const DEBUG = true; // change if U don't want FETCHED_HTML to be generated
+const DEBUG = false; // true if you want FETCHED_HTML to be generated
 const OUTPUT_DIR = new URL("../output/", import.meta.url);
 const DEBUG_DIR = new URL("FETCHED_HTML/", OUTPUT_DIR);
 const RESULTS_FILE = new URL("OUTPUT.json", OUTPUT_DIR);
@@ -176,7 +176,7 @@ console.log(
 try {
   await writeFile(
     RESULTS_FILE,
-    await format(JSON.stringify(results), { parser: "json" }),
+    JSON.stringify(results, null, 2),
   );
 } catch (err) {
   console.log("Error writing to output: " + err);
