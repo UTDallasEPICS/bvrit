@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@react-oauth/google": "^0.13.5",
     "axios": "^1.21.1",
     "bootstrap": "^5.3.3",
     "react": "^19.2.8",

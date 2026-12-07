@@ -5,6 +5,7 @@ import FeatureCard from '../components/FeatureCard.jsx';
 import PetCard from '../components/PetCard.jsx';
 import Footer from '../components/Footer.jsx';
 import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 const features = [
   {
@@ -58,6 +59,7 @@ const samplePets = [
 ];
 
 function Home() {
+  const navigate=useNavigate()
   const [homeData, setHomeData] = useState(null);
 
   useEffect(() => {
@@ -102,7 +104,7 @@ function Home() {
               </p>
 
               <div className="hero-actions">
-                <button type="button" className="primary-button">
+                <button onClick={()=>navigate('/adoption')}type="button" className="primary-button">
                   Explore Pets
                 </button>
 
@@ -210,7 +212,7 @@ function Home() {
                 </h2>
               </div>
 
-              <button
+              <button onClick={()=>{navigate('/adoption')}}
                 type="button"
                 className="secondary-button"
               >
@@ -244,7 +246,7 @@ function Home() {
               </h2>
             </div>
 
-            <button
+            <button onClick={()=>{navigate('/login')}}
               type="button"
               className="primary-button"
             >

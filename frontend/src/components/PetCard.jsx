@@ -1,4 +1,6 @@
+import { useNavigate } from "react-router-dom";
 function PetCard({ pet }) {
+  const navigate=useNavigate()
   return (
     <article className="pet-card">
       <img src={pet.image} alt={pet.name} className="pet-image" />
@@ -16,7 +18,7 @@ function PetCard({ pet }) {
           <li>{pet.location}</li>
         </ul>
 
-        <button type="button" className="secondary-button pet-button">
+        <button onClick={()=>{navigate('/adoption')}}type="button" className="secondary-button pet-button">
           View Details
         </button>
       </div>
