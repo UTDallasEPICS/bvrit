@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import userRegistrationModel from "./registrationModel";
 const userSchema = new mongoose.Schema({
     userId: {
         type: mongoose.Schema.Types.ObjectId,
@@ -9,20 +8,16 @@ const userSchema = new mongoose.Schema({
     },
     gender: {
         type: String,
-        enum: ['male', 'female', 'other'],
-        required: true
+        enum: ['male', 'female', 'other']
     },
     location: {
-        type: String,
-        required: true
+        type: String
     },
     phone: {
-        type: Number,
-        required: true
+        type: Number
     },
     address: {
-        type: String,
-        required: true
+        type: String
     },
 
 

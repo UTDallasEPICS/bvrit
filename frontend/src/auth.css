@@ -227,34 +227,15 @@
 }
 
 /* =========================
-   REMEMBER / FORGOT
+   FORGOT PASSWORD
 ========================= */
 
-.remember-row {
+.forgot-password-row {
   display: flex;
-
   align-items: center;
-
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
-.remember-label {
-  display: flex;
-
-  align-items: center;
-
-  gap: 8px;
-
-  cursor: pointer;
-
-  font-size: 14px;
-
-  color: #475569;
-
-  font-weight: 500;
-}
-
-.remember-label input,
 .terms-label input {
   width: 16px;
   height: 16px;
@@ -531,10 +512,6 @@
 
   .signup-heading h1 {
     font-size: 21px;
-  }
-
-  .remember-row {
-    gap: 10px;
   }
 
   .forgot-button {

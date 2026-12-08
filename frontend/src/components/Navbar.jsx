@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaUserCircle, FaCog } from "react-icons/fa";
+import { FaUserCircle } from "react-icons/fa";
 import axios from "axios";
 import logo from "../assets/pawgoLogo.jpeg";
 import "./navbar.css";
@@ -132,13 +132,6 @@ function Navbar() {
                   <Link className="dropdown-item" to="/profile">
                     <FaUserCircle className="dropdown-icon" />
                     Profile
-                  </Link>
-                </li>
-
-                <li>
-                  <Link className="dropdown-item" to="/settings">
-                    <FaCog className="dropdown-icon" />
-                    Settings
                   </Link>
                 </li>
 
