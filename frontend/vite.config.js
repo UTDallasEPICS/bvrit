@@ -6,9 +6,12 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
+
+    // forward the chatbot API requests to the backend server (from Vite to Express)
     proxy: {
-      '/api': {
-        target: 'http://localhost:5000',
+      '/api/chat': {
+        target: 'http://127.0.0.1:5001',
+        // makes backend think the request is coming from the same origin (localhost:5173) instead of localhost:5001
         changeOrigin: true
       }
     }
@@ -18,3 +21,4 @@ export default defineConfig({
     port: 4173
   }
 });
+

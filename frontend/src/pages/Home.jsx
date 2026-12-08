@@ -4,7 +4,8 @@ import Navbar from '../components/Navbar.jsx';
 import FeatureCard from '../components/FeatureCard.jsx';
 import PetCard from '../components/PetCard.jsx';
 import Footer from '../components/Footer.jsx';
-import { getHomeData } from '../services/homeService.js';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
 
 const features = [
   {
@@ -58,12 +59,20 @@ const samplePets = [
 ];
 
 function Home() {
+  const navigate=useNavigate()
   const [homeData, setHomeData] = useState(null);
 
   useEffect(() => {
     const loadHomeData = async () => {
-      const data = await getHomeData();
-      setHomeData(data);
+      try {
+        const response = await axios.get(
+          'http://localhost:5001/api/home',
+          { withCredentials: true }
+        );
+        setHomeData(response.data.data);
+      } catch (error) {
+        console.error('Home data fetch error:', error);
+      }
     };
 
     loadHomeData();
@@ -95,7 +104,7 @@ function Home() {
               </p>
 
               <div className="hero-actions">
-                <button type="button" className="primary-button">
+                <button onClick={()=>navigate('/adoption')}type="button" className="primary-button">
                   Explore Pets
                 </button>
 
@@ -203,7 +212,7 @@ function Home() {
                 </h2>
               </div>
 
-              <button
+              <button onClick={()=>{navigate('/adoption')}}
                 type="button"
                 className="secondary-button"
               >
@@ -237,7 +246,7 @@ function Home() {
               </h2>
             </div>
 
-            <button
+            <button onClick={()=>{navigate('/login')}}
               type="button"
               className="primary-button"
             >
@@ -255,4 +264,3 @@ function Home() {
 }
 
 export default Home;
-

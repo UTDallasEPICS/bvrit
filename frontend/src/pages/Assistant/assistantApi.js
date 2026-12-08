@@ -1,7 +1,7 @@
 import { mockReply } from "./assistantMockData";
 
 /* ---------------- Settings: the only things to change ---------------- */
-const USE_MOCK = true;           // true = test data, false = real backend
+const USE_MOCK = false;           // true = test data, false = real backend
 const API_URL = "/api/chat";     // your Express route (use a full origin if the API is on another domain)
 const AUTH_TOKEN_KEY = "token";  // localStorage key for your login token; null if you only use cookies
 

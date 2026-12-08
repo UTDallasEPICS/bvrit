@@ -1,4 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import axios from "axios";
+import { GoogleLogin } from "@react-oauth/google";
 import "../auth.css";
 
 function PawGoLogo() {
@@ -60,34 +63,6 @@ function PawGoLogo() {
 
       <p>Connecting pets with loving families</p>
     </div>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      <path
-        d="M17.64 9.2a10.34 10.34 0 0 0-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92a8.78 8.78 0 0 0 2.68-6.62z"
-        fill="#4285F4"
-      />
-      <path
-        d="M9 18a8.6 8.6 0 0 0 5.96-2.18l-2.92-2.26a5.43 5.43 0 0 1-8.09-2.85H.98v2.34A9 9 0 0 0 9 18z"
-        fill="#34A853"
-      />
-      <path
-        d="M3.95 10.71a5.41 5.41 0 0 1 0-3.42V4.95H.98a9 9 0 0 0 0 8.1l2.97-2.34z"
-        fill="#FBBC05"
-      />
-      <path
-        d="M9 3.58a4.86 4.86 0 0 1 3.44 1.35l2.58-2.58A8.64 8.64 0 0 0 9 0 9 9 0 0 0 .98 4.95l2.97 2.34A5.36 5.36 0 0 1 9 3.58z"
-        fill="#EA4335"
-      />
-    </svg>
   );
 }
 
@@ -214,26 +189,115 @@ function Divider() {
 
 function PrimaryButton({ label }) {
   return (
-    <button className="primary-button">
+    <button className="primary-button" type="submit">
       {label}
     </button>
   );
 }
 
-function GoogleButton() {
+function GoogleButton({ onSuccess, onError }) {
   return (
-    <button className="google-button">
-      <GoogleIcon />
-      Continue with Google
-    </button>
+    <div className="google-button-wrapper">
+      <GoogleLogin
+        onSuccess={onSuccess}
+        onError={onError}
+        theme="outline"
+        size="large"
+        shape="rectangular"
+        text="continue_with"
+      />
+    </div>
   );
 }
 
 function LoginPage({ onSwitch }) {
+  const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [error, setError] = useState("");
+  const googleIdTokenRef = useRef(null);
+  const googleLoginPendingRef = useRef(false);
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    if (googleLoginPendingRef.current) {
+      return;
+    }
+
+    const idToken = credentialResponse.credential;
+
+    if (!idToken) {
+      googleIdTokenRef.current = null;
+      setError("Google did not return an ID token.");
+      return;
+    }
+
+    googleIdTokenRef.current = idToken;
+    googleLoginPendingRef.current = true;
+    setError("");
+
+    try {
+      const response = await axios.post(
+        "http://localhost:5001/api/login/google",
+        { idToken: googleIdTokenRef.current },
+        { withCredentials: true }
+      );
+
+      if (response.data.success) {
+        if (response.data.isAdmin) {
+          navigate("/admin");
+        } else {
+          navigate("/");
+        }
+      } else {
+        setError(response.data.message || "Unable to log in with Google.");
+      }
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.message ||
+        requestError.message ||
+        "Unable to log in with Google."
+      );
+    } finally {
+      googleIdTokenRef.current = null;
+      googleLoginPendingRef.current = false;
+    }
+  };
+
+  const handleGoogleError = () => {
+    googleIdTokenRef.current = null;
+    setError("Google sign-in failed. Please try again.");
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+
+    try {
+      const response = await axios.post(
+        "http://localhost:5001/api/login",
+        { email, password },
+        { withCredentials: true }
+      );
+      if (response.data.success) {
+        if (response.data.isAdmin) {
+          navigate("/admin")
+        }
+        else {
+          navigate("/");
+        }
+      } else {
+        setError(response.data.message || "Unable to log in.");
+      }
+    } catch (requestError) {
+      console.error("Login request error:", requestError);
+      setError(
+        requestError.response?.data?.message ||
+        requestError.message ||
+        "Unable to log in."
+      );
+    }
+  };
 
   return (
     <>
@@ -245,7 +309,7 @@ function LoginPage({ onSwitch }) {
         </p>
       </div>
 
-      <div className="form-container">
+      <form className="form-container" onSubmit={handleSubmit}>
 
         <InputField
           label="Email Address"
@@ -272,40 +336,30 @@ function LoginPage({ onSwitch }) {
           }
         />
 
-        <div className="remember-row">
-
-          <label className="remember-label">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) =>
-                setRemember(e.target.checked)
-              }
-            />
-
-            <span>Remember me</span>
-          </label>
-
-          <button className="forgot-button">
+        <div className="forgot-password-row">
+          <button className="forgot-button" type="button">
             Forgot password?
           </button>
-
         </div>
 
+        {error && <p role="alert">{error}</p>}
         <PrimaryButton label="Login" />
 
         <Divider />
 
-        <GoogleButton />
+        <GoogleButton
+          onSuccess={handleGoogleSuccess}
+          onError={handleGoogleError}
+        />
 
         <p className="switch-text">
           Don't have an account?{" "}
-          <button onClick={onSwitch}>
+          <button type="button" onClick={onSwitch}>
             Sign up
           </button>
         </p>
 
-      </div>
+      </form>
     </>
   );
 }
@@ -323,8 +377,43 @@ function SignupPage({ onSwitch }) {
     useState(false);
 
   const [agreed, setAgreed] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const strength = getPasswordStrength(password);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMessage("");
+    if (password !== confirm) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    if (!agreed) {
+      setError("Please agree to the Terms of Service and Privacy Policy.");
+      return;
+    }
+
+    try {
+      const response = await axios.post(
+        "http://localhost:5001/api/register",
+        { fname: name, email, password },
+        { withCredentials: true }
+      );
+      if (response.data.success) {
+        onSwitch();
+      }
+    } catch (requestError) {
+      console.error("Registration request error:", requestError);
+      setError(
+        requestError.response?.data?.message ||
+        requestError.message ||
+        "Unable to register."
+      );
+    }
+  };
 
   return (
     <>
@@ -336,7 +425,7 @@ function SignupPage({ onSwitch }) {
         </p>
       </div>
 
-      <div className="form-container">
+      <form className="form-container" onSubmit={handleSubmit}>
 
         <InputField
           label="Full Name"
@@ -444,26 +533,30 @@ function SignupPage({ onSwitch }) {
 
         </label>
 
+        {error && <p role="alert">{error}</p>}
+        {message && <p role="status">{message}</p>}
         <PrimaryButton label="Create Account" />
 
         <Divider />
-
-        <GoogleButton />
-
         <p className="switch-text">
           Already have an account?{" "}
-          <button onClick={onSwitch}>
+          <button type="button" onClick={onSwitch}>
             Login
           </button>
         </p>
 
-      </div>
+      </form>
     </>
   );
 }
 
 export default function Auth() {
+  const [searchParams] = useSearchParams();
   const [page, setPage] = useState("login");
+
+  useEffect(() => {
+    setPage(searchParams.get("mode") === "signup" ? "signup" : "login");
+  }, [searchParams]);
 
   return (
     <div className="auth-page">
