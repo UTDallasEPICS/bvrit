@@ -14,6 +14,9 @@
  * The model will also send past conversation history to the model, which it
  *  tracks using the conversationId parameter. If askQuestion has been called
  *  before with the conversationId, it will account for those past conversations.
+ * 
+ * This file also handles storing message histories for ongoing conversations.
+ *  It runs a cleanup operation every 1 minute to clean up expired conversations.
  */
 import {
   OLLAMA_URL,
@@ -34,7 +37,10 @@ const DOCUMENT_FORMAT = (
 
 const MAX_RETRIEVED_DOCUMENTS = 3;
 const MAX_SAVED_INTERACTIONS = 2; // save at most past 2 user questions + model responses
-const EXPIRATION_SEC = 24 * 60 * 60; // # seconds after which convo hists expire
+
+// conversation history expiry constants
+const EXPIRATION_SEC = 60 * 60; // expire after 1 hour
+const CLEANUP_INTERVAL_MS = 60 * 1000; // cleanup every minute
 
 // track past interactions for each conversationId
 // Map: conversationId: string --> {messages: {role: string, content: string}[], expiration: Date}
@@ -252,3 +258,38 @@ export async function askQuestion(
     })),
   };
 }
+
+/* --------------------------------------------------------------------------
+          Expired conversation cleanup code
+-------------------------------------------------------------------------- */
+
+const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  weekday: "long",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "numeric",
+  minute: "numeric",
+  second: "numeric",
+  fractionalSecondDigits: 1,
+  hour12: false,
+  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+});
+
+/**
+ * Cleans up expired conversations in conversation_histories.
+ */
+function cleanupExpiredConversations() {
+  const now = Date.now();
+
+  for (const [conversationId, conversation] of conversation_histories)
+    if (conversation.expiration.getTime() <= now) {
+      conversation_histories.delete(conversationId);
+      console.log(
+        `\x1b[1;31mDeleted conversation ${conversationId}\x1b[0;31m, which expired on ${dateFormatter.format(conversation.expiration)}\x1b[m\n`,
+      );
+    }
+}
+
+// run cleanup every CLEANUP_INTERVAL_MS milliseconds
+setInterval(cleanupExpiredConversations, CLEANUP_INTERVAL_MS);
