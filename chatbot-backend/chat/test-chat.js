@@ -31,7 +31,7 @@ async function main() {
           started = true; 
         }
         process.stdout.write(token);
-      });
+      }, "test");
 
       process.stdout.write("\n\n");
 
@@ -51,12 +51,6 @@ async function main() {
 
     process.stdout.write("\n"); 
 
-      // Display generation time only once
-      console.log(
-        "\x1b[1;34mGeneration Time:\x1b[0m",
-        response.time.toFixed(2),
-        "seconds\n"
-      );
     } catch (error) {
       console.error("\nChatbot error:", error.message);
     }

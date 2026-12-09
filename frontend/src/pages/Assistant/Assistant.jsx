@@ -19,7 +19,10 @@ export default function Assistant() {
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
-  const conversationId = useRef(null);
+
+  // generate random conversation ID
+  const conversationId = useRef(crypto.randomUUID());
+
   const abortRef = useRef(null);
   const endRef = useRef(null);
 
