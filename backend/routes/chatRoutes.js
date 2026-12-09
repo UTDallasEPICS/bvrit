@@ -2,6 +2,8 @@
 import express from "express";
 import { askQuestion } from "../../chatbot-backend/chat/ask-question.js";
 
+const GROUP_TOKENS = 1; // send tokens to frontend in groups of 1
+
 const router = express.Router();
 
 // handle incoming POST /api/chat requests from the chatbot frontend
@@ -30,9 +32,29 @@ router.post("/", async (req, res) => {
         });
     }
 
+    // set response headers to indicate the response is streamed
+    res.setHeader("Content-Type", "text/event-stream");
+    res.setHeader("Cache-Control", "no-cache");
+    res.setHeader("Connection", "keep-alive");
+
     try {
         // call RAG pipeline to get chatbot response, and wait for the generated answer and retrieved source documents
-        const result = await askQuestion(message.trim(), null, conversationId);
+        let tokens = [];
+        const result = await askQuestion(
+            message.trim(),
+            (token) => {
+                tokens.push(token);
+                if (tokens.length === GROUP_TOKENS) {
+                    res.write(`data: ${JSON.stringify({ token: tokens.join("") })}\n\n`);
+                    tokens = [];
+                }
+            },
+            conversationId
+        );
+        
+        // send remaining tokens
+        if (tokens.length > 0)
+            res.write(`data: ${JSON.stringify({ token: tokens.join("") })}\n\n`);
 
         // map sources to the format expected by the frontend (title, url)
         const sources = result.sources.map((source, index) => {
@@ -52,21 +74,24 @@ router.post("/", async (req, res) => {
             };
         });
 
-        // return the response (conversationId is null for now, but change it once we have conversation history)
-        return res.json({
-            conversationId: conversationId,
-            answer: result.response,
-            sources,
-        });
+        // send response last token 
+        res.write(`data: ${
+            JSON.stringify({
+                done: true,
+                conversationId: conversationId,
+                sources: sources,
+            })
+        }\n\n`);
 
+        // indicate stream end
+        res.end();
     } catch (error) {
         // log error for debugging 
         console.error("Chatbot error:", error);
 
         // log error and return generic failure response to the frontend
-        return res.status(502).json({
-            error: "Unable to generate a response right now.",
-        });
+        res.write(`data: ${JSON.stringify({ error: "Unable to generate a response right now."})}\n\n`);
+        res.end();
     }
 });
 
