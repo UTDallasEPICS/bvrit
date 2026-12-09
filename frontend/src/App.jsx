@@ -10,7 +10,6 @@ function App() {
     <>
       {!hideNavbar && !isAdminRoute && <Navbar />}
       <Outlet />
-      
     </>
   );
 }
