@@ -15,6 +15,8 @@ const DOCUMENT_FORMAT = (
   await readFile(new URL("./context/document-format.txt", import.meta.url))
 ).toString();
 
+const MAX_RETRIEVED_DOCUMENTS = 3;
+
 /**
  * Returns response to prompt from LLM
  * @param prompt string
@@ -54,7 +56,7 @@ export async function askQuestion(prompt, onToken) {
       body: JSON.stringify({
         query: embedding.embeddings[0],
         with_payload: true,
-        limit: 3, 
+        limit: MAX_RETRIEVED_DOCUMENTS, 
       }),
     },
   );
@@ -185,7 +187,6 @@ export async function askQuestion(prompt, onToken) {
       id: point.payload.chunk_id ?? point.id,
       url: point.payload.source_url,
       text: point.payload.text,
-    })),
-    time: generationTime,
+    }))
   };
 }
