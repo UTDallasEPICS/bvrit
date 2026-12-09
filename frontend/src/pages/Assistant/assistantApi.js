@@ -14,7 +14,7 @@ const AUTH_TOKEN_KEY = "token";  // localStorage key for your login token; null 
                 sources: [{ title: string, url: string }] }   // [] if nothing was retrieved
     errors  : any non-2xx, optionally { error: "message shown to the user" }
 */
-export async function sendMessage({ message, conversationId, signal }) {
+export async function sendMessage({ message, conversationId, signal, onToken, onComplete }) {
   if (USE_MOCK) return mockReply({ message, conversationId, signal });
 
   const headers = { "Content-Type": "application/json" };
@@ -39,12 +39,62 @@ export async function sendMessage({ message, conversationId, signal }) {
     throw new Error(detail || `Request failed (${res.status})`);
   }
 
-  const data = await res.json();
-  return {
-    conversationId: data.conversationId ?? conversationId ?? null,
-    answer: String(data.answer ?? ""),
-    sources: Array.isArray(data.sources) ? data.sources : [],
-  };
+  // verify response stream is readable
+  if (!res.body)
+    throw new Error("Response body is not readable.");
+
+  // read streamed response from backend
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder(); // for decoding the byte stream as string
+  
+  let buffer = "";
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break; // when res.end() is called
+
+      // Decode incoming bytes as string and add to buffer
+      buffer += decoder.decode(value, { stream: true });
+
+      // split complete event objects by newlines
+      // event is { token: string } OR { done: true, conversationId, sources }
+      // OR {error: string} for error
+      const events = buffer.split("\n\n");
+
+      // store the last (potentially incomplete event) for evaluation later
+      buffer = events.pop();
+
+      for (const event of events) {
+        const dataLine = event.split("\n").find(line => line.startsWith("data: "));
+
+        // skip invalid events without "data: " prefix
+        if (!dataLine) continue;
+
+        // read data object (ignoring data: prefix)
+        const data = JSON.parse(dataLine.slice(6));
+
+        if (data.error)
+          throw new Error(data.error);
+
+        if (data.token !== undefined)
+          onToken?.(data.token); // call onToken with the token
+
+        if (data.done)
+          onComplete?.({
+            conversationId: data.conversationId,
+            sources: data.sources,
+          });
+      }
+    }
+
+    // flush remaining bytes from decoder
+    buffer += decoder.decode();
+
+  } finally {
+    // indicate that this thread is done reading the stream
+    reader.releaseLock();
+  }
 }
 
 function readToken() {

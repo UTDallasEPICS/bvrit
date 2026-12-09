@@ -39,29 +39,68 @@ export default function Assistant() {
     abortRef.current = controller;
     setSending(true);
     try {
-      const reply = await sendMessage({
+      // generate assistant ID for tracking
+      const assistantId = newId();
+
+      // query the assistant API
+      await sendMessage({
         message: text,
         conversationId: conversationId.current,
         signal: controller.signal,
+        onToken: (token) => {
+          // set sending to false
+          setSending(false);
+
+          // update UI with token
+          setMessages((prev) => {
+            // see if the message has already been displayed
+            const existing = prev.find((msg) => msg.id === assistantId);
+
+            // if not displayed create new message
+            if (!existing) {
+              return [...prev, {
+                id: assistantId,
+                role: "assistant",
+                text: token,
+                sources: [],
+              }];
+            }
+
+            // otherwise edit old
+            return prev.map((msg) =>
+              msg.id === assistantId
+                ? { ...msg, text: msg.text + token }
+                : msg
+            );
+          });
+        },
+        onComplete: ({conversationId: newConversationId, sources}) => {
+          // set conversation ID
+          conversationId.current = newConversationId;
+
+          // set sources of assistant message
+          setMessages((prev) => prev.map((msg) => msg.id === assistantId ? {...msg, sources} : msg))
+        },
       });
-      conversationId.current = reply.conversationId;
-      setMessages((m) => [
-        ...m,
-        { id: newId(), role: "assistant", text: reply.answer, sources: reply.sources },
-      ]);
     } catch (err) {
       if (err.name === "AbortError") return;
-      setMessages((m) => [
-        ...m,
-        {
-          id: newId(),
+      setMessages((prev) => {
+        const errorMessage = {
+          id: assistantId,
           role: "assistant",
           text: err.message || "Something went wrong. Please try again.",
           sources: [],
           error: true,
           retryText: text,
-        },
-      ]);
+        };
+
+        const exists = prev.some((msg) => msg.id === assistantId);
+
+        // if assistant alr sent message, update it; else, send error message
+        return exists
+          ? prev.map((msg) => msg.id === assistantId ? errorMessage : msg)
+          : [...prev, errorMessage];
+      });
     } finally {
       setSending(false);
     }
