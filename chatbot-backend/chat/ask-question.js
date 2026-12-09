@@ -1,3 +1,20 @@
+/**
+ * This file contains the askQuestion function, which is used to send
+ *  a request to our chat model using a RAG pipeline.
+ *
+ * The function first retrieves context for the user's prompt by embedding
+ *  it and querying the vector database to find the most relevant sources.
+ *
+ * It then sends that retrieved context along with the system prompt and
+ *  the user's prompt to our CHAT_MODEL. The CHAT_MODEL generates a response
+ *  and that is returned to the user. If the onToken function is provided,
+ *  askQuestion will call it with each new generated token as an argument
+ *  as tokens are generated (allowing for streaming).
+ *
+ * The model will also send past conversation history to the model, which it
+ *  tracks using the conversationId parameter. If askQuestion has been called
+ *  before with the conversationId, it will account for those past conversations.
+ */
 import {
   OLLAMA_URL,
   EMBEDDING_MODEL,
@@ -16,10 +33,22 @@ const DOCUMENT_FORMAT = (
 ).toString();
 
 const MAX_RETRIEVED_DOCUMENTS = 3;
+const MAX_SAVED_INTERACTIONS = 2; // save at most past 2 user questions + model responses
+const EXPIRATION_SEC = 24 * 60 * 60; // # seconds after which convo hists expire
+
+// track past interactions for each conversationId
+// Map: conversationId: string --> {messages: {role: string, content: string}[], expiration: Date}
+let conversation_histories = new Map();
 
 /**
- * Returns response to prompt from LLM
- * @param prompt string
+ * Given a user's prompt and conversation ID, returns the LLM's response.
+ *  The chatbot response will account for past conversation history
+ *  if the function has been called before with the same conversation ID
+ *  within a given timeframe.
+ * @param prompt string the user's prompt
+ * @param onToken function a function that is called every time a token is
+ *  generated
+ * @param conversationId string the ID of the current conversation
  * @returns response with following format:
  * {
  *   response: string,
@@ -30,8 +59,12 @@ const MAX_RETRIEVED_DOCUMENTS = 3;
  *   }[]
  * }
  */
-export async function askQuestion(prompt, onToken) {
-  // START INITIAL TIMER
+export async function askQuestion(
+  prompt,
+  onToken = null,
+  conversationId = null,
+) {
+  // START INITIAL TIMER (for logging performance to console)
   const startTime = performance.now();
   let ttft = undefined; // Time to First Token
 
@@ -61,16 +94,21 @@ export async function askQuestion(prompt, onToken) {
     },
   );
 
-  // 3: construct system prompt
+  // 3: construct chat model prompt
   let messages = [
     {
       role: "system",
       content: SYSTEM_PROMPT,
     },
+    ...(conversation_histories.get(conversationId) == undefined ? [] : conversation_histories.get(conversationId).messages),
+    {
+      role: "user",
+      content: prompt,
+    },
     {
       role: "system",
       content:
-        "Retrieved knowledge base content:\n\n" +
+        "Retrieved knowledge base content for the user's query:\n\n" +
         context.result.points
           .map((chunk, index) =>
             DOCUMENT_FORMAT.replace("$INDEX$", index + 1)
@@ -79,12 +117,8 @@ export async function askQuestion(prompt, onToken) {
           )
           .join("\n"),
     },
-    {
-      role: "user",
-      content: prompt,
-    },
   ];
-  
+
   // 4: Query Qwen through Ollama with streaming
   const generationTimeStart = performance.now();
 
@@ -93,7 +127,7 @@ export async function askQuestion(prompt, onToken) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model: CHAT_MODEL,
-      messages,
+      messages: messages,
       think: false,
       stream: true,
       keep_alive: "30m",
@@ -179,6 +213,33 @@ export async function askQuestion(prompt, onToken) {
   console.log("Run time: " + (performance.now() - startTime) / 1000 + " seconds");
   console.log("Generation time: " + generationTime + " seconds");
   if (typeof onToken === "function") console.log("Time to first token: " + ttft + " seconds");
+
+  // add most recent turn of the conversation to conversation_histories
+  let existing_conversation = conversation_histories.get(conversationId);
+
+  if (
+    existing_conversation == undefined ||
+    !Array.isArray(existing_conversation.messages)
+  )
+    conversation_histories.set(conversationId, {
+      messages: [
+        { role: "user", content: prompt },
+        { role: "assistant", content: fullResponse },
+      ],
+      expiration: new Date(Date.now() + EXPIRATION_SEC * 1000),
+    });
+  else {
+    existing_conversation.messages.push(
+      { role: "user", content: prompt },
+      { role: "assistant", content: fullResponse },
+    );
+    if (existing_conversation.messages.length > MAX_SAVED_INTERACTIONS * 2)
+      existing_conversation.messages.splice(0, 2);
+
+    existing_conversation.expiration = new Date(
+      Date.now() + EXPIRATION_SEC * 1000,
+    );
+  }
 
   // Return the generated response and retrieved sources
   return {
