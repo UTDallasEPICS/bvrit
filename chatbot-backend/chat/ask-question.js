@@ -89,7 +89,7 @@ export async function askQuestion(
       body: JSON.stringify({
         query: embedding.embeddings[0],
         with_payload: true,
-        limit: MAX_RETRIEVED_DOCUMENTS, 
+        limit: MAX_RETRIEVED_DOCUMENTS,
       }),
     },
   );
@@ -100,7 +100,9 @@ export async function askQuestion(
       role: "system",
       content: SYSTEM_PROMPT,
     },
-    ...(conversation_histories.get(conversationId) == undefined ? [] : conversation_histories.get(conversationId).messages),
+    ...(conversation_histories.get(conversationId) == undefined
+      ? []
+      : conversation_histories.get(conversationId).messages),
     {
       role: "user",
       content: prompt,
@@ -165,8 +167,7 @@ export async function askQuestion(
 
       // Send each piece to the terminal immediately, if onToken is given
       if (typeof onToken === "function") {
-        if (!ttft)
-          ttft = (performance.now() - startTime) / 1000;
+        if (!ttft) ttft = (performance.now() - startTime) / 1000;
         onToken(token);
       }
     }
@@ -200,19 +201,19 @@ export async function askQuestion(
   }
 
   if (doneReason === "length") {
-    console.warn(
-      "\nWarning: The LLM reached its generation limit."
-    );
+    console.warn("\nWarning: The LLM reached its generation limit.");
   }
 
   // CALCULATE TIME METRICS & PRINT
-  const generationTime =
-    (performance.now() - generationTimeStart) / 1000;
+  const generationTime = (performance.now() - generationTimeStart) / 1000;
 
   console.log("\n\x1b[1;36mChatbot query time metrics:\x1b[m");
-  console.log("Run time: " + (performance.now() - startTime) / 1000 + " seconds");
+  console.log(
+    "Run time: " + (performance.now() - startTime) / 1000 + " seconds",
+  );
   console.log("Generation time: " + generationTime + " seconds");
-  if (typeof onToken === "function") console.log("Time to first token: " + ttft + " seconds");
+  if (typeof onToken === "function")
+    console.log("Time to first token: " + ttft + " seconds");
 
   // add most recent turn of the conversation to conversation_histories
   let existing_conversation = conversation_histories.get(conversationId);
@@ -248,6 +249,6 @@ export async function askQuestion(
       id: point.payload.chunk_id ?? point.id,
       url: point.payload.source_url,
       text: point.payload.text,
-    }))
+    })),
   };
 }
