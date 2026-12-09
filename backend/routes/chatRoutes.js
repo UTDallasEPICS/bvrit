@@ -6,8 +6,9 @@ const router = express.Router();
 
 // handle incoming POST /api/chat requests from the chatbot frontend
 router.post("/", async (req, res) => {
-    // extract the user's question from the JSON request body
+    // extract the user's question & conversation ID from the JSON request body
     const message = req.body?.message;
+    const conversationId = req.body?.conversationId;
 
     // check that the user provided a valid question (reject missing, non-string, or whitespace-only messages)
     if (typeof message !== "string" || !message.trim()) {
@@ -15,6 +16,12 @@ router.post("/", async (req, res) => {
             error: "Please provide a message.",
         });
     }
+
+    // validate conversation ID
+    if (conversationId !== null && conversationId !== undefined && typeof conversationId !== "string")
+        return res.status(400).json({
+            error: "Invalid conversation ID. Must be a string, null, or undefined.",
+        });
 
     // limit message length to avoid large LLM requests
     if (message.length > 2000) {
@@ -25,7 +32,7 @@ router.post("/", async (req, res) => {
 
     try {
         // call RAG pipeline to get chatbot response, and wait for the generated answer and retrieved source documents
-        const result = await askQuestion(message.trim());
+        const result = await askQuestion(message.trim(), null, conversationId);
 
         // map sources to the format expected by the frontend (title, url)
         const sources = result.sources.map((source, index) => {
@@ -47,7 +54,7 @@ router.post("/", async (req, res) => {
 
         // return the response (conversationId is null for now, but change it once we have conversation history)
         return res.json({
-            conversationId: null,
+            conversationId: conversationId,
             answer: result.response,
             sources,
         });
