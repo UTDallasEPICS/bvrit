@@ -1,0 +1,26 @@
+{
+  "name": "llm-supported-scraping",
+  "version": "1.0.0",
+  "description": "Scrapes the web for petcare sources with the help of an LLM-as-a-judge",
+  "license": "ISC",
+  "author": "Asha Mavankal",
+  "type": "module",
+  "main": "search.js",
+  "scripts": {
+    "format": "prettier --write .",
+    "setup": "concurrently --prefix \"[{name}]\" --names \"Docker,Ollama\" \"docker compose up -d\" \"node scripts/setup-ollama.js\"",
+    "scrape": "node ingest/scrape.js && node ingest/clean.js && node ingest/chunk.js",
+    "embed": "node ingest/embed.js",
+    "load-db": "node ingest/load-qdrant.js",
+    "ingest": "node ingest/scrape.js && node ingest/clean.js && node ingest/chunk.js && node ingest/embed.js && node ingest/load-qdrant.js",
+    "test": "node chat/test-chat.js"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "jsdom": "^30.1.3",
+    "prettier": "^3.9.10"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

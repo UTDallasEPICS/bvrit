@@ -15,9 +15,11 @@ import adoptionRouter from './routes/adoptionRouter.js';
 import adminRouter from './routes/adminRouter.js';
 import { isAuthenticated } from './middleware/isAuthenticated.js';
 import { isAdmin } from './middleware/isAdmin.js';
+import chatRouter from './routes/chatRoutes.js';
 import fetchUserRouter from './routes/fetchUserRouter.js';
 
 import updateUserProfileRouter from './routes/updateUserProfileRouter.js';
+
 const backendDir = dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: resolve(backendDir, '.env') });
 dotenv.config({ path: resolve(backendDir, '../.env') });
@@ -102,6 +104,7 @@ const startServer = async () => {
     app.use('/api/petdata',isAuthenticated, dataRouter);
     app.use('/api/adoption', isAuthenticated, adoptionRouter);
     app.use('/api/admin', isAuthenticated, isAdmin, adminRouter);
+    app.use('/api/chat', chatRouter); // chat route for the chatbot frontend to call
     app.use('/api/userdata', isAuthenticated, fetchUserRouter);
     app.use('/api/userdata/profile', isAuthenticated, updateUserProfileRouter);
   
