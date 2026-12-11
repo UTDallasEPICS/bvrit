@@ -21,7 +21,6 @@ export default function AuthProvider({ children }) {
         if (typeof response.data.isLoggedIn !== "boolean") {
           throw new Error("Invalid authentication response.");
         }
-        console.log("Logged in state: " + response.data.isLoggedIn);
         setIsLoggedIn(response.data.isLoggedIn);
       } catch (error) {
         console.error("Authentication check failed:", error);
