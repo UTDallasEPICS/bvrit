@@ -104,7 +104,7 @@ const startServer = async () => {
     app.use('/api/petdata',isAuthenticated, dataRouter);
     app.use('/api/adoption', isAuthenticated, adoptionRouter);
     app.use('/api/admin', isAuthenticated, isAdmin, adminRouter);
-    app.use('/api/chat', chatRouter); // chat route for the chatbot frontend to call
+    app.use('/api/chat', isAuthenticated, chatRouter); // chat route for the chatbot frontend to call
     app.use('/api/userdata', isAuthenticated, fetchUserRouter);
     app.use('/api/userdata/profile', isAuthenticated, updateUserProfileRouter);
   

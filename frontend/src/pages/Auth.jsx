@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { GoogleLogin } from "@react-oauth/google";
 import "../auth.css";
+import { useAuth } from "../AuthContext";
 
 function PawGoLogo() {
   return (
@@ -219,6 +220,8 @@ function LoginPage({ onSwitch }) {
   const googleIdTokenRef = useRef(null);
   const googleLoginPendingRef = useRef(false);
 
+  const { setIsLoggedIn } = useAuth();
+
   const handleGoogleSuccess = async (credentialResponse) => {
     if (googleLoginPendingRef.current) {
       return;
@@ -244,6 +247,8 @@ function LoginPage({ onSwitch }) {
       );
 
       if (response.data.success) {
+        setIsLoggedIn(true); // set global logged in state
+
         if (response.data.isAdmin) {
           navigate("/admin");
         } else {
@@ -280,6 +285,8 @@ function LoginPage({ onSwitch }) {
         { withCredentials: true }
       );
       if (response.data.success) {
+        setIsLoggedIn(true); // set global logged in state
+        
         if (response.data.isAdmin) {
           navigate("/admin")
         }
