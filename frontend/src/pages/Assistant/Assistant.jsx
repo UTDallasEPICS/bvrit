@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { sendMessage } from "./assistantApi";
 import "./Assistant.css";
+import { useAuth }from "../../AuthContext";
 
 const GREETING = {
   id: "greeting",
   role: "assistant",
-  text: "Hi, ask me about feeding, training, grooming, or settling in your indie dog.",
+  text: "Hi! I'm here to help you care for your pets and learn more about responsible pet ownership. Ask me about pet care, feeding, training, grooming, and more!",
   sources: [],
 };
 
@@ -19,6 +21,8 @@ export default function Assistant() {
   const [messages, setMessages] = useState([GREETING]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
+
+  const { isLoggedIn, loading } = useAuth();
 
   // generate random conversation ID
   const conversationId = useRef(crypto.randomUUID());
@@ -147,7 +151,17 @@ export default function Assistant() {
         {sending && <TypingIndicator />}
         <div ref={endRef} />
       </div>
-
+      
+    {loading
+      ? <div className="login-container"><LoadingIcon /></div>
+      : !isLoggedIn
+        ?
+      <div className="login-container">
+        <Link className="login-btn" to="/login">
+          Login to start chatting!
+        </Link>
+      </div>
+        : 
       <div className="pfa-composer">
         <div className="pfa-box">
           <textarea
@@ -173,6 +187,7 @@ export default function Assistant() {
         </div>
         <p className="pfa-fine">General pet-care guidance only. It isn't a substitute for a veterinarian.</p>
       </div>
+    }
     </div>
   );
 }
@@ -234,6 +249,12 @@ function TypingIndicator() {
         <span />
       </div>
     </div>
+  );
+}
+
+function LoadingIcon() {
+  return (
+    <div className="loading-icon" />
   );
 }
 
