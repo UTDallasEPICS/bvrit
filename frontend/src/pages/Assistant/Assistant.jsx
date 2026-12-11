@@ -42,10 +42,11 @@ export default function Assistant() {
     const controller = new AbortController();
     abortRef.current = controller;
     setSending(true);
-    try {
-      // generate assistant ID for tracking
-      const assistantId = newId();
 
+    // generate assistant ID for tracking
+    const assistantId = newId();
+    
+    try {
       // query the assistant API
       await sendMessage({
         message: text,
