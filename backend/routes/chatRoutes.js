@@ -57,6 +57,8 @@ router.post("/", async (req, res) => {
             res.write(`data: ${JSON.stringify({ token: tokens.join("") })}\n\n`);
 
         // map sources to the format expected by the frontend (title, url)
+        // also remove duplicate URLs
+        const existingUrls = new Set();
         const sources = result.sources.map((source, index) => {
             // fallback title is for ex "Source 1" if the URL is invalid
             let title = `Source ${index + 1}`;
@@ -72,6 +74,11 @@ router.post("/", async (req, res) => {
                 title,
                 url: source.url,
             };
+        }).filter((source) => {
+            if (existingUrls.has(source.url)) return false;
+
+            existingUrls.add(source.url);
+            return true;
         });
 
         // send response last token 
