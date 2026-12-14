@@ -1,5 +1,3 @@
-
-import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaUserCircle } from "react-icons/fa";
 import axios from "axios";
@@ -7,39 +5,11 @@ import logo from "../assets/pawgoLogo.jpeg";
 import "./navbar.css";
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 import "bootstrap/dist/css/bootstrap.min.css";
+import { useAuth } from "../AuthContext";
 
 function Navbar() {
-  const [isLoggedIn, setIsLoggedIn] = useState(null);
+  const { isLoggedIn, setIsLoggedIn, loading } = useAuth();
   const navigate = useNavigate();
-
-  useEffect(() => {
-    let isMounted = true;
-    const checkAuthentication = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:5001/api/check-auth",
-          { withCredentials: true }
-        );
-        if (typeof response.data.isLoggedIn !== "boolean") {
-          throw new Error("Authentication check returned an invalid response.");
-        }
-        if (isMounted) {
-          setIsLoggedIn(response.data.isLoggedIn);
-        }
-      } catch (error) {
-        console.error("Authentication check failed:", error);
-        if (isMounted) {
-          setIsLoggedIn(false);
-        }
-      }
-    };
-
-    checkAuthentication();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
 
   const handleLogout = async () => {
     try {
@@ -139,7 +109,7 @@ function Navbar() {
             </li>
 
             {/* Show account actions only after the session check completes. */}
-            {isLoggedIn !== null && (
+            {!loading && (
               <li className="nav-auth-buttons">
                 {isLoggedIn ? (
                   <button
